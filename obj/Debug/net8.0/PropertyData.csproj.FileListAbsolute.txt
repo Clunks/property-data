@@ -1,0 +1,12 @@
+C:\Users\Clunks\source\Repos\PropertyData\bin\Debug\net8.0\PropertyData.deps.json
+C:\Users\Clunks\source\Repos\PropertyData\bin\Debug\net8.0\PropertyData.dll
+C:\Users\Clunks\source\Repos\PropertyData\bin\Debug\net8.0\PropertyData.pdb
+C:\Users\Clunks\source\Repos\PropertyData\obj\Debug\net8.0\PropertyData.csproj.AssemblyReference.cache
+C:\Users\Clunks\source\Repos\PropertyData\obj\Debug\net8.0\PropertyData.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Clunks\source\Repos\PropertyData\obj\Debug\net8.0\PropertyData.AssemblyInfoInputs.cache
+C:\Users\Clunks\source\Repos\PropertyData\obj\Debug\net8.0\PropertyData.AssemblyInfo.cs
+C:\Users\Clunks\source\Repos\PropertyData\obj\Debug\net8.0\PropertyData.csproj.CoreCompileInputs.cache
+C:\Users\Clunks\source\Repos\PropertyData\obj\Debug\net8.0\PropertyData.dll
+C:\Users\Clunks\source\Repos\PropertyData\obj\Debug\net8.0\refint\PropertyData.dll
+C:\Users\Clunks\source\Repos\PropertyData\obj\Debug\net8.0\PropertyData.pdb
+C:\Users\Clunks\source\Repos\PropertyData\obj\Debug\net8.0\ref\PropertyData.dll
