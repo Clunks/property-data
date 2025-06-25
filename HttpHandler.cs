@@ -8,7 +8,7 @@
 
             HttpRequestMessage request = new HttpRequestMessage(method, endpoint);
 
-            HttpResponseMessage response = client.SendAsync(request).Result;
+            HttpResponseMessage response = await client.SendAsync(request);
 
             return response;
         }

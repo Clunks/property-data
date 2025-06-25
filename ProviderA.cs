@@ -1,7 +1,7 @@
 ﻿using Newtonsoft.Json;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace PropertyData
 {
@@ -51,20 +51,75 @@ namespace PropertyData
             public int PostcodeAverageRent6 { get; set; }
         }
 
-        public static AreaCode GetPropertyCode(string postcode)
+        public class SearchParams
         {
-            HttpResponseMessage response = HttpHandler.Request(HttpMethod.Get, $"https://los.rightmove.co.uk/typeahead?query={postcode.Replace(' ','+')}&limit=1").Result;
+            public int index { get; set; }
+
+            public int sortType { get; set; }
+
+            public AreaCode AreaCode { get; set; }
+
+            public string postcode { get; set; }
+
+            public decimal postcodeRange { get; set; }
+
+            public int priceMin { get; set; }
+
+            public int priceMax { get; set; }
+
+            public decimal yieldMin { get; set; }
+
+            public int bedroomsMin { get; set; }
+
+            public int bedroomsMax { get; set; }
+
+            public int bathroomsMin { get; set; }
+
+            public int bathroomsMax { get; set; }
+
+            public List<string> propertyTypes { get; set; }
+
+            public List<string> searchTerms { get; set; }
+
+            public SearchParams()
+            {
+                this.propertyTypes = new List<string>();
+                this.searchTerms = new List<string>();
+            }
+        }
+
+        public static async Task<AreaCode> GetPropertyCode(string postcode)
+        {
+            HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://los.rightmove.co.uk/typeahead?query={postcode.Replace(' ', '+')}&limit=1");
 
             if (!response.IsSuccessStatusCode) return null;
 
             return JsonConvert.DeserializeObject<AreaCodeList>(response.Content.ReadAsStringAsync().Result).matches.First();
         }
 
-        public static string GetPropertyData(string )
+        public static async Task<ObservableCollection<PropertyDetails>> GetPropertyData(SearchParams searchParams)
         {
+            string query = $"locationIdentifier={searchParams.AreaCode.type}%5E{searchParams.AreaCode.id}";
+            if (searchParams.index > 0) query += $"&index={searchParams.index}";
+            if (searchParams.sortType > 0) query += $"&sortType={searchParams.sortType}";
+            if (searchParams.postcodeRange > 0) query += $"&radius={searchParams.postcodeRange}";
+            if (searchParams.priceMin > 0) query += $"&minPrice={searchParams.priceMin}";
+            if (searchParams.priceMax > 0) query += $"&maxPrice={searchParams.priceMax}";
+            if (searchParams.bedroomsMin > 0) query += $"&minBedrooms={searchParams.bedroomsMin}";
+            if (searchParams.bedroomsMax > 0) query += $"&maxBedrooms={searchParams.bedroomsMax}";
+            if (searchParams.bathroomsMin > 0) query += $"&minBathrooms={searchParams.bathroomsMin}";
+            if (searchParams.bathroomsMax > 0) query += $"&maxBathrooms={searchParams.bathroomsMax}";
+            if (searchParams.propertyTypes.Count > 0) query += $"&propertyTypes={string.Join("%2C", searchParams.propertyTypes)}";
+            //if () query += $"&maxDaysSinceAdded={""}";
+            //if () query += $"&_includeSSTC={""}"; //on or off
+            //if () query += $"&tenureTypes={""}";
+            //if () query += $"&mustHave={""}";
+            //if () query += $"&dontShow={""}";
+                
+
             ObservableCollection<PropertyDetails> properties = new ObservableCollection<PropertyDetails>();
 
-            HttpResponseMessage response = HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk/property-for-sale/find.html?locationIdentifier={areaCode.type}%5E{areaCode.id}").Result;
+            HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk/property-for-sale/find.html?{query}");
 
             if (!response.IsSuccessStatusCode) return null;
 
@@ -75,6 +130,8 @@ namespace PropertyData
 
             foreach (string propertyHtml in PropertiesHtml)
             {
+                if (propertyHtml.Contains("PropertyCard_featured__4WZyp")) continue;
+
                 PropertyDetails property = new PropertyDetails();
 
                 // Floor Plan
@@ -123,7 +180,7 @@ namespace PropertyData
                 properties.Add(property);
             }
 
-            return JsonConvert.SerializeObject(properties);
+            return properties;
         }
     }
 }  
