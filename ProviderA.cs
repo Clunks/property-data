@@ -1,92 +1,20 @@
 ﻿using Newtonsoft.Json;
-using System.Collections.ObjectModel;
-using System.Diagnostics;
+using PropertyData.Models;
 using System.Text.RegularExpressions;
 
 namespace PropertyData
 {
-    public class ProviderA
+    public static class ProviderA
     {
-        public class AreaCode
+        static public List<string> Distances = new List<string>
         {
-            public string id { get; set; }
-
-            public string type { get; set; }
-
-            public string displayName { get; set; }
-        }
-
-        public class AreaCodeList
-        {
-            public List<AreaCode> matches { get; set; }
-        }
-
-        public class PropertyDetails
-        {
-            public string Postcode { get; set; }
-
-            public string FloorPlan { get; set; }
-
-            public ObservableCollection<string> Images { get; set; } = new ObservableCollection<string>();
-
-            public string PropertyLink { get; set; }
-
-            public int ListPrice { get; set; }
-
-            public string Address { get; set; }
-
-            public string PropertyType { get; set; }
-
-            public int Bedrooms { get; set; }
-
-            public int Bathrooms { get; set; }
-
-            public string Description { get; set; }
-
-            public string DateAdded { get; set; }
-
-            public string AgentPhone { get; set; }
-
-            //TEMP
-            public int PostcodeAverageRent6 { get; set; }
-        }
-
-        public class SearchParams
-        {
-            public int index { get; set; }
-
-            public int sortType { get; set; }
-
-            public AreaCode AreaCode { get; set; }
-
-            public string postcode { get; set; }
-
-            public decimal postcodeRange { get; set; }
-
-            public int priceMin { get; set; }
-
-            public int priceMax { get; set; }
-
-            public decimal yieldMin { get; set; }
-
-            public int bedroomsMin { get; set; }
-
-            public int bedroomsMax { get; set; }
-
-            public int bathroomsMin { get; set; }
-
-            public int bathroomsMax { get; set; }
-
-            public List<string> propertyTypes { get; set; }
-
-            public List<string> searchTerms { get; set; }
-
-            public SearchParams()
-            {
-                this.propertyTypes = new List<string>();
-                this.searchTerms = new List<string>();
-            }
-        }
+            "",
+            "&radius=0.25",
+            "&radius=0.5",
+            "&radius=1",
+            "&radius=3",
+            "&radius=5"
+        };
 
         public static async Task<AreaCode> GetPropertyCode(string postcode)
         {
@@ -94,11 +22,14 @@ namespace PropertyData
 
             if (!response.IsSuccessStatusCode) return null;
 
-            return JsonConvert.DeserializeObject<AreaCodeList>(response.Content.ReadAsStringAsync().Result).matches.First();
+            string content = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<AreaCodeList>(content).matches.First();
         }
 
-        public static async Task<ObservableCollection<PropertyDetails>> GetPropertyData(SearchParams searchParams)
+        public static async Task<SearchResults> GetPropertiesData(SearchParams searchParams)
         {
+            // Create query
             string query = $"locationIdentifier={searchParams.AreaCode.type}%5E{searchParams.AreaCode.id}";
             if (searchParams.index > 0) query += $"&index={searchParams.index}";
             if (searchParams.sortType > 0) query += $"&sortType={searchParams.sortType}";
@@ -110,77 +41,72 @@ namespace PropertyData
             if (searchParams.bathroomsMin > 0) query += $"&minBathrooms={searchParams.bathroomsMin}";
             if (searchParams.bathroomsMax > 0) query += $"&maxBathrooms={searchParams.bathroomsMax}";
             if (searchParams.propertyTypes.Count > 0) query += $"&propertyTypes={string.Join("%2C", searchParams.propertyTypes)}";
+
             //if () query += $"&maxDaysSinceAdded={""}";
             //if () query += $"&_includeSSTC={""}"; //on or off
             //if () query += $"&tenureTypes={""}";
             //if () query += $"&mustHave={""}";
             //if () query += $"&dontShow={""}";
-                
 
-            ObservableCollection<PropertyDetails> properties = new ObservableCollection<PropertyDetails>();
-
+            // Request data
             HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk/property-for-sale/find.html?{query}");
+
+            if (!response.IsSuccessStatusCode) return (null);
+
+            string content = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<PropertiesDataA>(new Regex(@"<script id=""__NEXT_DATA__"" type=""application/json"">(.*)</script>").Match(content).Groups[1].Value).props.pageProps.searchResults;
+        }
+
+        public static async Task<PropertyDetails> GetPropertyData(PropertiesDetails property)
+        {
+            HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk{property.propertyUrl}");
 
             if (!response.IsSuccessStatusCode) return null;
 
-            string content = response.Content.ReadAsStringAsync().Result;
+            string content = await response.Content.ReadAsStringAsync();
 
-            List<string> PropertiesHtml = content.Split("PropertyCard_propertyCardContainer__VSRSA").ToList();
-            PropertiesHtml.RemoveAt(0);
+            string x = new Regex(@"window.PAGE_MODEL = (.*)").Match(content).Groups[1].Value;
 
-            foreach (string propertyHtml in PropertiesHtml)
-            {
-                if (propertyHtml.Contains("PropertyCard_featured__4WZyp")) continue;
+            PropertyDataA a = JsonConvert.DeserializeObject<PropertyDataA>(x); // not working
 
-                PropertyDetails property = new PropertyDetails();
 
-                // Floor Plan
-                property.FloorPlan = new Regex(@"floorplan.*?src=""([\S\s]*?)""").Match(propertyHtml).Groups[1].Value;
+            PropertyDetails p = JsonConvert.DeserializeObject<PropertyDataA>(new Regex(@"window.PAGE_MODEL = (.*)").Match(content).Groups[1].Value).propertyData;
 
-                //Images
-                foreach (Match image in new Regex(@"PropertyCardImage_slide__B8bBX.*?src=""([\S\s]*?)""").Matches(propertyHtml))
-                {
-                    property.Images.Add(image.Groups[1].Value);
-                }
 
-                // Property Link
-                property.PropertyLink = $"https://www.rightmove.co.uk{new Regex(@"href=""(/properties/[\S\s]*?)""").Match(propertyHtml).Groups[1].Value}";
+            return JsonConvert.DeserializeObject<PropertyDataA>(new Regex(@"window.PAGE_MODEL = (.*)").Match(content).Groups[1].Value).propertyData;
+        }
 
-                // Price
-                int.TryParse(new Regex(@"\D").Replace(new Regex(@"PropertyPrice_price__VL65t.*?>([\S\s]*?)<").Match(propertyHtml).Groups[1].Value, string.Empty), out int listPrice);
-                property.ListPrice = listPrice;
+        public static async Task<List<SoldPropertyTransaction>> GetSaleHistory(string encId)
+        {
+            HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk/properties/api/soldProperty/transactionHistory?encId={encId}");
 
-                // Address
-                property.Address = new Regex(@"PropertyAddress_address__LYRPq.*?>([\S\s]*?)<").Match(propertyHtml).Groups[1].Value;
+            if (!response.IsSuccessStatusCode) return null;
 
-                // Property Type
-                property.PropertyType = new Regex(@"PropertyInformation_propertyType__u8e76.*?>([\S\s]*?)<").Match(propertyHtml).Groups[1].Value;
+            string content = await response.Content.ReadAsStringAsync();
 
-                // Bedrooms
-                int.TryParse(new Regex(@"PropertyInformation_bedroomsCount___2b5R.*?>([\S\s]*?)<").Match(propertyHtml).Groups[1].Value, out int bedrooms);
-                property.Bedrooms = bedrooms;
+            return JsonConvert.DeserializeObject<SaleHistory>(content).soldPropertyTransactions;
+        }
 
-                // Bathrooms
-                int.TryParse(new Regex(@"PropertyInformation_bathContainer__ut8VY.*?in property.*?>([\S\s]*?)<").Match(propertyHtml).Groups[1].Value, out int bathrooms);
-                property.Bathrooms = bathrooms;
+        public static async Task<int> GetAverageSale(PropertiesDetails property, int dist = 0)
+        {
+            //HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk/house-prices/{property.propertyDetails.address.outcode}{property.propertyDetails.address.incode}?soldIn=1&tenure={property.tenure.tenureType}&propertyType={property.propertySubType}{Distances[dist]}");
 
-                // Description
-                property.Description = new Regex(@"PropertyCardSummary_summary__oIv57.*?>([\S\s]*?)<").Match(propertyHtml).Groups[1].Value;
+            //if (!response.IsSuccessStatusCode) return 0;
 
-                // DateAdded
-                property.DateAdded = new Regex(@"MarketedBy_addedOrReduced__Vtc9o.*?>([\S\s]*?)<").Match(propertyHtml).Groups[1].Value;
+            //string content = await response.Content.ReadAsStringAsync();
 
-                // Agent Phone
-                property.AgentPhone = new Regex(@"CallAgent_phoneLinkDesktop__gFFNQ.*?<span>([\S\s]*?)<").Match(propertyHtml).Groups[1].Value.Replace(" ","");
+            //SalesAverage averageResult = JsonConvert.DeserializeObject<SalesAverage>(new Regex(@"JSON.parse.(.*).;").Match(content).Groups[1].Value);
 
-                //TEMP
-                Random r = new Random();
-                property.PostcodeAverageRent6 = (int)Math.Round(r.Next(20, 70) / 1000m * property.ListPrice / 12, 0);
+            //averageResult.searchResult.properties.RemoveAll(x => x.bedrooms != property.bedrooms);
 
-                properties.Add(property);
-            }
+            //if (averageResult.searchResult.properties.Count < 5 && dist < Distances.Count)
+            //    return await GetAverageSale(property, dist + 1);
 
-            return properties;
+            //else
+            //    return (int)Math.Round(averageResult.searchResult.properties.Select(x => x.latestTransaction.soldPriceInt).ToList().Average(), 0);
+
+            return 0;
         }
     }
 }  

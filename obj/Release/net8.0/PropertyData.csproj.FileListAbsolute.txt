@@ -10,3 +10,4 @@ C:\Users\Clunks\source\Repos\PropertyData\obj\Release\net8.0\PropertyData.dll
 C:\Users\Clunks\source\Repos\PropertyData\obj\Release\net8.0\refint\PropertyData.dll
 C:\Users\Clunks\source\Repos\PropertyData\obj\Release\net8.0\PropertyData.pdb
 C:\Users\Clunks\source\Repos\PropertyData\obj\Release\net8.0\ref\PropertyData.dll
+C:\Users\Clunks\source\Repos\PropertyData\obj\Release\net8.0\PropertyData.sourcelink.json
