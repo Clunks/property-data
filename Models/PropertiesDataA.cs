@@ -1,4 +1,6 @@
 ﻿using Newtonsoft.Json;
+using System.Collections.ObjectModel;
+using System.Reflection.Metadata;
 using System.Text.RegularExpressions;
 
 namespace PropertyData.Models
@@ -45,7 +47,7 @@ namespace PropertyData.Models
         public string displayAddress { get; set; }
         public string countryCode { get; set; }
         public Location location { get; set; }
-        public List<Image> images { get; set; }
+        public List<Image> images { get; set; } //ObservableCollection
         public string propertySubType { get; set; }
         public Tenure tenure { get; set; }
         public Price price { get; set; }
@@ -203,7 +205,7 @@ namespace PropertyData.Models
         {
             get
             {
-                return ""; // propertyDetails.sizings.Find(x => x.unit == "sqft").maximumSize > 0 ? $"{propertyDetails.sizings.Find(x => x.unit == "sqft").maximumSize:N0} sq ft" : propertyDetails.sizings.Find(x => x.unit == "sqm").maximumSize > 0 ? $"{propertyDetails.sizings.Find(x => x.unit == "sqm").maximumSize:N0} sq m" : "Ask agent";
+                return propertyDetails.sizings.Find(x => x.unit == "sqft").maximumSize > 0 ? $"{propertyDetails.sizings.Find(x => x.unit == "sqft").maximumSize:N0} sq ft" : propertyDetails.sizings.Find(x => x.unit == "sqm").maximumSize > 0 ? $"{propertyDetails.sizings.Find(x => x.unit == "sqm").maximumSize:N0} sq m" : "Ask agent";
             }
         }
         // *******************************************
@@ -252,21 +254,21 @@ namespace PropertyData.Models
     public class PropertyDetails
     {
         public string id { get; set; }
-        //public string encId { get; set; }
-        //public string addressId { get; set; }
-        //public StatusA status { get; set; }
-        //public Text text { get; set; }
-        //public AddressA address { get; set; }
-        //public List<string> keyFeatures { get; set; }
-        //public List<Url> floorplans { get; set; }
-        //public List<Nearest> nearestAirports { get; set; }
-        //public List<Nearest> nearestStations { get; set; }
-        //public List<Sizing> sizings { get; set; }
-        //public List<Url> epcGraphs { get; set; }
-        //public Tenure tenure { get; set; }
-        //public SharedOwnership sharedOwnership { get; set; }
-        //public LivingCosts livingCosts { get; set; }
-        //public Features features { get; set; }
+        public string encId { get; set; }
+        public string addressId { get; set; }
+        public StatusA status { get; set; }
+        public Text text { get; set; }
+        public AddressA address { get; set; }
+        public List<string> keyFeatures { get; set; }
+        public List<Url> floorplans { get; set; }
+        public List<Nearest> nearestAirports { get; set; }
+        public List<Nearest> nearestStations { get; set; }
+        public List<Sizing> sizings { get; set; }
+        public List<Url> epcGraphs { get; set; }
+        public Tenure tenure { get; set; }
+        public SharedOwnership sharedOwnership { get; set; }
+        public LivingCosts livingCosts { get; set; }
+        public Features features { get; set; }
     }
 
     public class StatusA
@@ -389,17 +391,23 @@ namespace PropertyData.Models
     // *******************************************
     public class SalesAverage
     {
-        public SearchResult searchResult { get; set; }
+        public LoaderData loaderData { get; set; }
+    }
+
+    public class LoaderData
+    {
+        [JsonProperty("property-search-by-location")]
+        public SearchResult propertysearchbylocation { get; set; }
     }
 
     public class SearchResult
     {
         public int count { get; set; }
-        public List<Property> properties { get; set; }
+        public List<AverageProperty> properties { get; set; }
         public PaginationSalesAverage pagination { get; set; }
     }
 
-    public class Property
+    public class AverageProperty
     {
         public string address { get; set; }
         public string propertyType { get; set; }

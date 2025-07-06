@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -10,6 +11,11 @@ namespace PropertyData
     public static class Util
     {
         public static bool LightTheme { get; set; }
+
+        public static JsonSerializerSettings IgnoreNull { get; set; } = new JsonSerializerSettings
+        {
+            NullValueHandling = NullValueHandling.Ignore
+        };
 
         public static string HtmlToText (string text)
         {

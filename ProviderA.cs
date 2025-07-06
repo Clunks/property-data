@@ -66,15 +66,7 @@ namespace PropertyData
 
             string content = await response.Content.ReadAsStringAsync();
 
-            string x = new Regex(@"window.PAGE_MODEL = (.*)").Match(content).Groups[1].Value;
-
-            PropertyDataA a = JsonConvert.DeserializeObject<PropertyDataA>(x); // not working
-
-
-            PropertyDetails p = JsonConvert.DeserializeObject<PropertyDataA>(new Regex(@"window.PAGE_MODEL = (.*)").Match(content).Groups[1].Value).propertyData;
-
-
-            return JsonConvert.DeserializeObject<PropertyDataA>(new Regex(@"window.PAGE_MODEL = (.*)").Match(content).Groups[1].Value).propertyData;
+            return JsonConvert.DeserializeObject<PropertyDataA>(new Regex(@"window.PAGE_MODEL = (.*)").Match(content).Groups[1].Value, Util.IgnoreNull).propertyData;
         }
 
         public static async Task<List<SoldPropertyTransaction>> GetSaleHistory(string encId)
@@ -90,23 +82,23 @@ namespace PropertyData
 
         public static async Task<int> GetAverageSale(PropertiesDetails property, int dist = 0)
         {
-            //HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk/house-prices/{property.propertyDetails.address.outcode}{property.propertyDetails.address.incode}?soldIn=1&tenure={property.tenure.tenureType}&propertyType={property.propertySubType}{Distances[dist]}");
+            HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk/house-prices/{property.propertyDetails.address.outcode}{property.propertyDetails.address.incode}?soldIn=1&tenure={property.tenure.tenureType}&propertyType={property.propertySubType}{Distances[dist]}");
 
-            //if (!response.IsSuccessStatusCode) return 0;
+            if (!response.IsSuccessStatusCode) return 0;
 
-            //string content = await response.Content.ReadAsStringAsync();
+            string content = await response.Content.ReadAsStringAsync();
 
-            //SalesAverage averageResult = JsonConvert.DeserializeObject<SalesAverage>(new Regex(@"JSON.parse.(.*).;").Match(content).Groups[1].Value);
+            string g = new Regex(@"JSON.parse.*?({.*})""").Match(content).Groups[1].Value.Replace(@"\", "");
 
-            //averageResult.searchResult.properties.RemoveAll(x => x.bedrooms != property.bedrooms);
+            List<AverageProperty> properties = JsonConvert.DeserializeObject<SalesAverage>(new Regex(@"JSON.parse.*?({.*})""").Match(content).Groups[1].Value.Replace(@"\", ""), Util.IgnoreNull).loaderData.propertysearchbylocation.properties;
 
-            //if (averageResult.searchResult.properties.Count < 5 && dist < Distances.Count)
-            //    return await GetAverageSale(property, dist + 1);
+            properties.RemoveAll(x => x.bedrooms != property.bedrooms);
 
-            //else
-            //    return (int)Math.Round(averageResult.searchResult.properties.Select(x => x.latestTransaction.soldPriceInt).ToList().Average(), 0);
+            if (properties.Count < 5 && dist < Distances.Count)
+                return await GetAverageSale(property, dist + 1);
 
-            return 0;
+            else
+                return (int)Math.Round(properties.Select(x => x.latestTransaction.soldPriceInt).ToList().Average(), 0);
         }
     }
 }  
