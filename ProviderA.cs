@@ -66,7 +66,7 @@ namespace PropertyData
 
             string content = await response.Content.ReadAsStringAsync();
 
-            return JsonConvert.DeserializeObject<PropertyDataA>(new Regex(@"window.PAGE_MODEL = (.*)").Match(content).Groups[1].Value, Util.IgnoreNull).propertyData;
+            return JsonConvert.DeserializeObject<PropertyDataA>(new Regex(@"window\.__PAGE_MODEL = (.*)").Match(content).Groups[1].Value.TrimEnd(';'), Util.IgnoreNull).propertyData;
         }
 
         public static async Task<List<SoldPropertyTransaction>> GetSaleHistory(string encId)
@@ -82,7 +82,12 @@ namespace PropertyData
 
         public static async Task<int> GetAverageSale(PropertiesDetails property, int dist = 0)
         {
-            HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk/house-prices/{property.propertyDetails.address.outcode}{property.propertyDetails.address.incode}?soldIn=1&tenure={property.tenure.tenureType}&propertyType={property.propertySubType}{Distances[dist]}");
+            string query = $"{property.propertyDetails.address.outcode}{property.propertyDetails.address.incode}?soldIn=1";
+            if (!string.IsNullOrEmpty(property.tenure.tenureType)) query += $"&tenure={property.tenure.tenureType.ToUpper()}";
+            if (!string.IsNullOrEmpty(property.propertySubType)) query += $"&propertyType={property.propertySubType.ToUpper()}";
+            query += Distances[dist];
+
+            HttpResponseMessage response = await HttpHandler.Request(HttpMethod.Get, $"https://www.rightmove.co.uk/house-prices/{query}");
 
             if (!response.IsSuccessStatusCode) return 0;
 
@@ -94,7 +99,7 @@ namespace PropertyData
 
             properties.RemoveAll(x => x.bedrooms != property.bedrooms);
 
-            if (properties.Count < 5 && dist < Distances.Count)
+            if (properties.Count < 5 && dist + 1 < Distances.Count)
                 return await GetAverageSale(property, dist + 1);
 
             else

@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System.Collections.ObjectModel;
 using System.Reflection.Metadata;
 using System.Text.RegularExpressions;
@@ -44,6 +45,14 @@ namespace PropertyData.Models
         public int numberOfFloorplans { get; set; }
         public int numberOfVirtualTours { get; set; }
         public string summary { get; set; }
+        public string _summary
+        {
+            get
+            {
+                return propertyDetails?.text?.descriptionText ?? summary;
+            }
+            set;
+        }
         public string displayAddress { get; set; }
         public string countryCode { get; set; }
         public Location location { get; set; }
@@ -83,6 +92,8 @@ namespace PropertyData.Models
         {
             get
             {
+                if (soldPropertyTransactions == null || soldPropertyTransactions.Count == 0) return 0m;
+
                 return Math.Round(((decimal)price.amount / soldPropertyTransactions[0].soldPriceInt) - 1, 3);
             }
         }
@@ -91,7 +102,9 @@ namespace PropertyData.Models
         {
             get
             {
-                return Math.Round(CurrentGrowth / Math.Min(1, DateTime.UtcNow.Year - int.Parse(soldPropertyTransactions[0].year)), 3);
+                if (soldPropertyTransactions == null || soldPropertyTransactions.Count == 0) return 0m;
+
+                return Math.Round(CurrentGrowth / Math.Max(1, DateTime.UtcNow.Year - int.Parse(soldPropertyTransactions[0].year)), 3);
             }
         }
 
@@ -99,17 +112,18 @@ namespace PropertyData.Models
         {
             get
             {
+                if (areaSalesAverage == 0) return 0;
                 return Math.Round(1 - ((decimal)price.amount / areaSalesAverage), 3);
             }
         }
 
-        public int SearchScore
+        public int SearchScore // need to account for no sold data ie 0 score
         {
             get
             {
                 int a = PredictedYeild < 0.06m ? (int)PredictedYeild * 1000 : 60;
-                int b = CurrentGrowthAnnual < 0.05m ? (int)CurrentGrowth * 300 : 15;
-                int c = SalesDiscount < 0.15m ? (int)SalesDiscount * 100 : 15;
+                int b = CurrentGrowthAnnual < -0.05m ? -15 : CurrentGrowthAnnual < 0.05m ? (int)CurrentGrowthAnnual * 300 : 15;
+                int c = SalesDiscount < 0.15m ? -15 : SalesDiscount < 0.15m ? (int)SalesDiscount * 100 : 15;
                 return a + b + c;
             }
         }
@@ -135,6 +149,8 @@ namespace PropertyData.Models
         {
             get
             {
+                if (soldPropertyTransactions == null || soldPropertyTransactions.Count == 0) return 0m;
+
                 return Math.Round(currentRent * 12m / soldPropertyTransactions[0].soldPriceInt, 3);
             }
         }
@@ -143,6 +159,8 @@ namespace PropertyData.Models
         {
             get
             {
+                if (soldPropertyTransactions == null || soldPropertyTransactions.Count == 0) return 0m;
+
                 return Math.Round(((decimal)areaSalesAverage / soldPropertyTransactions[0].soldPriceInt) - 1, 3);
             }
         }
@@ -151,6 +169,8 @@ namespace PropertyData.Models
         {
             get
             {
+                if (soldPropertyTransactions == null || soldPropertyTransactions.Count == 0) return 0m;
+
                 return Math.Round(PredictedGrowth / Math.Min(1, DateTime.UtcNow.Year - int.Parse(soldPropertyTransactions[0].year)), 3);
             }
         }
@@ -159,6 +179,7 @@ namespace PropertyData.Models
         {
             get
             {
+                if (areaRentAverage == 0) return 0;
                 return Math.Round(((decimal)currentRent / areaRentAverage) - 1, 3);
             }
         }
@@ -168,8 +189,8 @@ namespace PropertyData.Models
             get
             {
                 int a = CurrentYeild < 0.06m ? (int)CurrentYeild * 1000 : 60;
-                int b = PredictedGrowthAnnual < 0.05m ? (int)PredictedGrowthAnnual * 300 : 15;
-                int c = RentalPremium < 0.15m ? (int)RentalPremium * 100 : 15;
+                int b = PredictedGrowthAnnual < -0.05m ? -15 : PredictedGrowthAnnual < 0.05m ? (int)PredictedGrowthAnnual * 300 : 15;
+                int c = RentalPremium < -0.15m ? -15 : RentalPremium < 0.15m ? (int)RentalPremium * 100 : 15;
                 return a + b + c;
             }
         }
@@ -205,6 +226,7 @@ namespace PropertyData.Models
         {
             get
             {
+                if (propertyDetails == null) return null;
                 return propertyDetails.sizings.Find(x => x.unit == "sqft").maximumSize > 0 ? $"{propertyDetails.sizings.Find(x => x.unit == "sqft").maximumSize:N0} sq ft" : propertyDetails.sizings.Find(x => x.unit == "sqm").maximumSize > 0 ? $"{propertyDetails.sizings.Find(x => x.unit == "sqm").maximumSize:N0} sq m" : "Ask agent";
             }
         }
@@ -280,6 +302,13 @@ namespace PropertyData.Models
     public class Text
     {
         public string description { get; set; }
+        public string descriptionText 
+        {
+            get
+            {
+                return new Regex(@"<.*?>").Replace(description, "\n").Trim();
+            }
+        }
     }
 
     public class AddressA
@@ -336,12 +365,68 @@ namespace PropertyData.Models
     public class Features
     {
         public List<Feature> electricity { get; set; }
+        public string electricityValue
+        {
+            get
+            {
+                return electricity.Count > 0 ? electricity[0].displayText : "Ask Agent";
+            }
+        }
+
         public List<Feature> water { get; set; }
+        public string waterValue
+        {
+            get
+            {
+                return water.Count > 0 ? water[0].displayText : "Ask Agent";
+            }
+        }
+
         public List<Feature> sewerage { get; set; }
+        public string sewerageValue
+        {
+            get
+            {
+                return sewerage.Count > 0 ? sewerage[0].displayText : "Ask Agent";
+            }
+        }
+
         public List<Feature> heating { get; set; }
+        public string heatingValue
+        {
+            get
+            {
+                return heating.Count > 0 ? heating[0].displayText : "Ask Agent";
+            }
+        }
+
         public List<Feature> accessibility { get; set; }
+        public string accessibilityValue
+        {
+            get
+            {
+                return accessibility.Count > 0 ? accessibility[0].displayText : "Ask Agent";
+            }
+        }
+
         public List<Feature> parking { get; set; }
+        public string parkingValue
+        {
+            get
+            {
+                return parking.Count > 0 ? parking[0].displayText : "Ask Agent";
+            }
+        }
+
         public List<Feature> garden { get; set; }
+        public string gardenValue
+        {
+            get
+            {
+                return garden.Count > 0 ? garden[0].displayText : "Ask Agent";
+            }
+        }
+
         public Risks risks { get; set; }
         public Obligations obligations { get; set; }
     }
